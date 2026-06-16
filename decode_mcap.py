@@ -1,3 +1,4 @@
+import math
 import sys
 import numpy as np
 from mcap_protobuf.decoder import DecoderFactory
@@ -37,6 +38,85 @@ def decodeCloud(data):
     # pcd = o3d.geometry.PointCloud()
     # pcd.points = o3d.utility.Vector3dVector(points[:, :3])
     # o3d.visualization.draw_geometries([pcd])
+    
+def decodeBoundingBox3D(topic,data):
+    
+    print(f" topic: {topic}")
+    if not hasattr(data, 'data') or len(data.data) == 0:
+        print("No Bounding box")
+        return
+
+    for i, box in enumerate(data.data):
+       
+        class_id = box.classId
+        size = box.size
+        p_x = box.pose.position.x
+        p_y = box.pose.position.y
+        p_z = box.pose.position.z
+        
+        q_x = box.pose.orientation.x
+        q_y = box.pose.orientation.y
+        q_z = box.pose.orientation.z
+        q_w = box.pose.orientation.w
+    
+        sinr_cosp = 2 * (q_w * q_x + q_y * q_z)
+        cosr_cosp = 1 - 2 * (q_x * q_x + q_y * q_y)
+        roll = math.atan2(sinr_cosp, cosr_cosp)
+
+
+        sinp = 2 * (q_w * q_y - q_z * q_x)
+        if abs(sinp) >= 1:
+            pitch = math.copysign(math.pi / 2, sinp)
+        else:
+            pitch = math.asin(sinp)
+
+        siny_cosp = 2 * (q_w * q_z + q_x * q_y)
+        cosy_cosp = 1 - 2 * (q_y * q_y + q_z * q_z)
+        yaw = math.atan2(siny_cosp, cosy_cosp)
+
+        roll_deg = math.degrees(roll)
+        pitch_deg = math.degrees(pitch)
+        yaw_deg = math.degrees(yaw)
+
+        print(f"  Box [{i}] -> Class ID: {class_id} | Size: {size} | Pos(xyz): ({p_x:.2f}, {p_y:.2f}, {p_z:.2f}) | RPY(deg): ({roll_deg:.1f}, {pitch_deg:.1f}, {yaw_deg:.1f})")
+
+def decodeImu(data):
+    
+        a = data.linearAcceleration
+        w = data.angularVelocity
+      
+        print(f"  Accel (xyz): ({a})")
+        print(f"  Gyro  (xyz): ({w})")
+  
+
+def decodeOdometry( data):    
+
+        p_x = data.pose.position.x
+        p_y = data.pose.position.y
+        p_z = data.pose.position.z
+        v_x = data.twist.linear.x
+        
+        print(f"  Position (xyz): ({p_x:.2f}, {p_y:.2f}, {p_z:.2f}) | Vel (x): {v_x:.2f}")
+
+def decodeCarState( data):
+
+        speed = data.speed
+        steer_angle = data.steerAngle
+        wheel_angle = data.wheelAngle
+        
+        throttle = data.throttle
+        brake = data.brakePressure
+        rpm = data.rpm
+        gear = data.gear
+        
+        engine_temp = data.engineTemperature
+        battery = data.batteryVoltage
+        fuel = data.fuelLevel
+
+        print(f"  Drive   -> Speed: {speed:.2f} | Steer: {steer_angle:.2f} | Wheel: {wheel_angle:.2f}")
+        print(f"  Pedals  -> Throttle: {throttle:.2f} | Brake: {brake:.2f} | Gear: {gear} | RPM: {rpm}")
+        print(f"  Status  -> Temp: {engine_temp:.1f}°C | Battery: {battery:.1f}V | Fuel: {fuel:.2f}")
+        
 
 if __name__ == "__main__":
     img = None
@@ -48,3 +128,11 @@ if __name__ == "__main__":
                 decodeImage(proto_msg)
             elif(schema.name == "proto.tk.msg.Cloud"):
                 decodeCloud(proto_msg)
+            elif(schema.name == "proto.tk.msg.BoundingBox3DVector"):
+                decodeBoundingBox3D(channel.topic, proto_msg)
+            elif(schema.name == "proto.tk.msg.Imu"):
+                decodeImu(proto_msg)
+            elif(schema.name == "proto.tk.msg.Odometry"):
+                decodeOdometry(proto_msg)
+            elif(schema.name == "proto.tk.msg.CarState"):
+                decodeCarState(proto_msg)
