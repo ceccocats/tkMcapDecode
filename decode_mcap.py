@@ -56,11 +56,21 @@ def decodeGridmap(data):
         " dim: ",
         proto_msg.dimension[0],
         proto_msg.dimension[1],
+        " center: ",
+        list(proto_msg.center),
     )
     img = getImage(proto_msg.image)
     print(np.shape(img))
 
-    img_extent = [-proto_msg.dimension[0]/2, proto_msg.dimension[0]/2, -proto_msg.dimension[1]/2, proto_msg.dimension[1]/2]
+    if img.ndim == 3 and img.shape[2] not in (3, 4):
+        img = img[:, :, 0]
+
+    cx = proto_msg.center[0] if len(proto_msg.center) > 0 else proto_msg.dimension[0] / 2
+    cy = proto_msg.center[1] if len(proto_msg.center) > 1 else proto_msg.dimension[1] / 2
+    img_extent = [
+        -cx, proto_msg.dimension[0] - cx,
+        -(proto_msg.dimension[1] - cy), cy
+    ]
 
     plt.figure(channel.topic)
     plt.cla()
