@@ -116,7 +116,30 @@ def decodeCarState( data):
         print(f"  Drive   -> Speed: {speed:.2f} | Steer: {steer_angle:.2f} | Wheel: {wheel_angle:.2f}")
         print(f"  Pedals  -> Throttle: {throttle:.2f} | Brake: {brake:.2f} | Gear: {gear} | RPM: {rpm}")
         print(f"  Status  -> Temp: {engine_temp:.1f}°C | Battery: {battery:.1f}V | Fuel: {fuel:.2f}")
+       
+def decodeFerrariOvertake(data):
+    v_ego = data.v_ego
+    ax_ego = data.ax_ego
+    speed_limit = data.speed_limit
+    throttle = data.driver_throttle
+    brake = data.driver_brake
+    steer = data.driver_steering
+    
+    print(f"  Ego State -> v_ego: {v_ego:.2f} | ax_ego: {ax_ego:.2f} | Limit: {speed_limit:.2f}")
+    print(f"  Driver    -> Throttle: {throttle:.2f} | Brake: {brake:.2f} | Steer: {steer:.2f}")
+    print(f"  O2 Target -> v_o2: {data.v_o2:.2f} | dist_ego_o2: {data.dist_ego_o2:.2f}")
+    
+    if hasattr(data, 'target_valid_flag_vec'):
+        total_targets = len(data.target_valid_flag_vec)
         
+        for i, is_valid in enumerate(data.target_valid_flag_vec):
+            if is_valid == 1:
+                t_id = data.target_ID_vec[i]
+                t_dist = data.target_dist_vec[i]
+                t_vel = data.target_vel_vec[i]
+                t_xy = data.target_rel_xy_vec[i]
+                print(f"    Target ID: {t_id:.0f} | Dist: {t_dist:.2f} | Vel: {t_vel:.2f} | Rel XY: ({t_xy.x:.2f}, {t_xy.y:.2f})")
+
 
 if __name__ == "__main__":
     img = None
@@ -136,3 +159,5 @@ if __name__ == "__main__":
                 decodeOdometry(proto_msg)
             elif(schema.name == "proto.tk.msg.CarState"):
                 decodeCarState(proto_msg)
+            elif(schema.name == "proto.tk.msg.FerrariOvertake"):
+                decodeFerrariOvertake(proto_msg)
