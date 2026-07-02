@@ -138,7 +138,8 @@ def decodeFerrariOvertake(data):
                 t_dist = data.target_dist_vec[i]
                 t_vel = data.target_vel_vec[i]
                 t_xy = data.target_rel_xy_vec[i]
-                print(f"    Target ID: {t_id:.0f} | Dist: {t_dist:.2f} | Vel: {t_vel:.2f} | Rel XY: ({t_xy.x:.2f}, {t_xy.y:.2f})")
+                t_length = data.target_lenght_vec[i]
+                print(f"    Target ID: {t_id:.0f} | Dist: {t_dist:.2f} | Vel: {t_vel:.2f} | Rel XY: ({t_xy.x:.2f}, {t_xy.y:.2f}) | Length: ({t_length:.2f}m)")
 
 
 if __name__ == "__main__":
